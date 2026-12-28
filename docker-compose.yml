@@ -1,0 +1,93 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 3s
+      retries: 15
+
+  users:
+    build: .
+    image: ecommerce-app
+    command: uvicorn services.users.main:app --host 0.0.0.0 --port 8001
+    environment:
+      USER_URL: http://users:8001
+      PRODUCT_URL: http://products:8002
+      ORDER_URL: http://orders:8003
+      PAYMENT_URL: http://payments:8004
+      JWT_SECRET: dev-jwt-secret-change-me-32-chars
+      INTERNAL_KEY: dev-internal-key
+      ADMIN_KEY: dev-admin-key
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/users_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+  products:
+    build: .
+    image: ecommerce-app
+    command: uvicorn services.products.main:app --host 0.0.0.0 --port 8002
+    environment:
+      USER_URL: http://users:8001
+      PRODUCT_URL: http://products:8002
+      ORDER_URL: http://orders:8003
+      PAYMENT_URL: http://payments:8004
+      JWT_SECRET: dev-jwt-secret-change-me-32-chars
+      INTERNAL_KEY: dev-internal-key
+      ADMIN_KEY: dev-admin-key
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/products_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+  orders:
+    build: .
+    image: ecommerce-app
+    command: uvicorn services.orders.main:app --host 0.0.0.0 --port 8003
+    environment:
+      USER_URL: http://users:8001
+      PRODUCT_URL: http://products:8002
+      ORDER_URL: http://orders:8003
+      PAYMENT_URL: http://payments:8004
+      JWT_SECRET: dev-jwt-secret-change-me-32-chars
+      INTERNAL_KEY: dev-internal-key
+      ADMIN_KEY: dev-admin-key
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/orders_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+  payments:
+    build: .
+    image: ecommerce-app
+    command: uvicorn services.payments.main:app --host 0.0.0.0 --port 8004
+    environment:
+      USER_URL: http://users:8001
+      PRODUCT_URL: http://products:8002
+      ORDER_URL: http://orders:8003
+      PAYMENT_URL: http://payments:8004
+      JWT_SECRET: dev-jwt-secret-change-me-32-chars
+      INTERNAL_KEY: dev-internal-key
+      ADMIN_KEY: dev-admin-key
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/payments_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+  gateway:
+    build: .
+    image: ecommerce-app
+    command: uvicorn services.gateway.main:app --host 0.0.0.0 --port 8000
+    environment:
+      USER_URL: http://users:8001
+      PRODUCT_URL: http://products:8002
+      ORDER_URL: http://orders:8003
+      PAYMENT_URL: http://payments:8004
+      JWT_SECRET: dev-jwt-secret-change-me-32-chars
+      INTERNAL_KEY: dev-internal-key
+      ADMIN_KEY: dev-admin-key
+    ports: ["8000:8000"]
+
+volumes:
+  pgdata:
